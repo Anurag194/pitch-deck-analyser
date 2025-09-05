@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - Analysis Report</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <!-- Add Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+        .report-header {
+            background: linear-gradient(135deg, #4568dc, #b06ab3);
+            color: white;
+            padding: 3rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+            position: relative;
+        }
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+        .report-content {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .section-title {
+            color: #4568dc;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+        .report-nav {
+            position: sticky;
+            top: 20px;
+        }
+        .nav-link {
+            color: #555;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: rgba(69, 104, 220, 0.1);
+            color: #4568dc;
+        }
+        .list-group-item {
+            border-left: none;
+            border-right: none;
+            padding: 1rem;
+        }
+        .list-group-item:first-child {
+            border-top: none;
+        }
+        .list-group-item h5 {
+            color: #4568dc;
+            margin-bottom: 0.5rem;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .highlight {
+            background-color: rgba(255, 235, 59, 0.3);
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .quote {
+            border-left: 4px solid #4568dc;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            font-style: italic;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease;
+            margin-bottom: 1.5rem;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+        }
+        .badge-section {
+            background-color: #e9f0ff;
+            border-radius: 5px;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1rem;
+        }
+        .badge-section span {
+            display: inline-block;
+            margin: 0.25rem;
+        }
+        .print-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        /* New styles for pointwise formatting */
+        .analysis-point {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #4568dc;
+        }
+        .point-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        .point-content {
+            font-size: 0.95rem;
+            color: #555;
+        }
+        .point-tag {
+            font-size: 0.75rem;
+            background-color: #e9f0ff;
+            color: #4568dc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+        }
+        p {
+            margin-bottom: 1rem;
+        }
+        .overview-content, .analysis-content {
+            line-height: 1.8;
+        }
+        .analysis-question {
+            font-weight: 600;
+            color: #4568dc;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 1.15rem;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 0.5rem;
+        }
+        .analysis-answer {
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        ul.spaced li {
+            margin-bottom: 0.75rem;
+        }
+    </style>
+</head>
+<body data-bs-spy="scroll" data-bs-target="#reportNav" data-bs-offset="100">
+    <div class="report-header">
+        <a href="{{ url_for('index') }}" class="btn btn-outline-light back-button">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+        <div class="container text-center">
+            <h1><i class="fas fa-file-alt"></i> {{ title }}</h1>
+            <p class="lead">Pitch Deck Analysis Report</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3">
+                <div class="report-nav" id="reportNav">
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title">Report Sections</h5>
+                            <nav class="nav flex-column">
+                                <a class="nav-link" href="#overview">Overview</a>
+                                <a class="nav-link" href="#visual-stats">Visual Analysis</a>
+                                <a class="nav-link" href="#detailed-analysis">Detailed Analysis</a>
+                                <a class="nav-link" href="#conclusions">Key Takeaways</a>
+                            </nav>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Options</h5>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-primary" onclick="window.print()">
+                                    <i class="fas fa-print"></i> Print Report
+                                </button>
+                                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-home"></i> Back to Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-9">
+                <div class="report-content">
+                    <section id="overview">
+                        <h2 class="section-title"><i class="fas fa-chart-pie"></i> Executive Summary</h2>
+                        <div class="badge-section">
+                            <span class="badge bg-primary">Overview</span>
+                            <span class="badge bg-info">Investor Perspective</span>
+                            <span class="badge bg-secondary">Critical Analysis</span>
+                        </div>
+                        <div class="overview-content" id="formatted-overview">
+                            {{ overview | safe }}
+                        </div>
+                    </section>
+                    
+                    <hr class="my-5">
+                    
+                    <!-- Quality Score Section (if available) -->
+                    {% if quality_score %}
+                    <div class="mb-10">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Pitch Quality Score</h2>
+                        <div class="bg-gray-50 p-5 rounded-lg">
+                            <div class="flex flex-col md:flex-row items-center">
+                                <!-- Score Circle -->
+                                <div class="w-full md:w-1/4 flex flex-col items-center mb-6 md:mb-0">
+                                    {% set score_color = "#EF4444" %}
+                                    {% if quality_score.overall_score >= 80 %}
+                                        {% set score_color = "#10B981" %}
+                                        {% set score_text = "Excellent" %}
+                                    {% elif quality_score.overall_score >= 70 %}
+                                        {% set score_color = "#3B82F6" %}
+                                        {% set score_text = "Good" %}
+                                    {% elif quality_score.overall_score >= 50 %}
+                                        {% set score_color = "#F59E0B" %}
+                                        {% set score_text = "Average" %}
+                                    {% else %}
+                                        {% set score_text = "Needs Work" %}
+                                    {% endif %}
+                                    
+                                    <div class="relative w-40 h-40 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center mb-3">
+                                        <div class="w-32 h-32 rounded-full bg-white flex items-center justify-center">
+                                            <div class="text-center">
+                                                <span class="block text-4xl font-bold" style="color: {{ score_color }}">{{ quality_score.overall_score }}</span>
+                                                <span class="text-sm text-gray-500">out of 100</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="text-lg font-medium" style="color: {{ score_color }}">{{ score_text }}</span>
+                                </div>
+                                
+                                <!-- Summary and Actions -->
+                                <div class="w-full md:w-3/4 md:pl-8">
+                                    <div class="mb-4">
+                                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Executive Summary</h3>
+                                        <p class="text-gray-700">{{ quality_score.executive_summary }}</p>
+                                    </div>
+                                    
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Top 3 Improvement Areas</h3>
+                                        <ul class="list-disc pl-5 space-y-1">
+                                            {% for area in quality_score.improvement_areas[:3] %}
+                                                <li class="text-gray-700">{{ area }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="mt-4">
+                                        <a href="{{ url_for('pitch_quality') }}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                            <i class="fas fa-chart-bar mr-2"></i> View Full Quality Report
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Visual Stats Section -->
+                    <section id="visual-stats">
+                        <h2 class="section-title"><i class="fas fa-chart-bar"></i> Visual Analysis</h2>
+                        <div class="badge-section">
+                            <span class="badge bg-primary">Metrics</span>
+                            <span class="badge bg-info">Performance</span>
+                            <span class="badge bg-secondary">Comparison</span>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <!-- Business Model Strength Chart -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Business Model Assessment</h5>
+                                        <canvas id="businessModelChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Market Opportunity Chart -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Market Opportunity Assessment</h5>
+                                        <canvas id="marketOpportunityChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Competitive Position -->
+                            <div class="col-md-12 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Competitive Positioning</h5>
+                                        <canvas id="competitivePositionChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Investment Readiness Gauge -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Investment Readiness Score</h5>
+                                        <canvas id="investmentReadinessChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Team Strength Assessment -->
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Team Strength Assessment</h5>
+                                        <canvas id="teamStrengthChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <hr class="my-5">
+                    
+                    <section id="detailed-analysis">
+                        <h2 class="section-title"><i class="fas fa-microscope"></i> Detailed Analysis</h2>
+                        <div class="badge-section">
+                            <span class="badge bg-primary">Business Model</span>
+                            <span class="badge bg-info">Market Analysis</span>
+                            <span class="badge bg-success">Competitive Landscape</span>
+                            <span class="badge bg-warning">Financial Projection</span>
+                        </div>
+                        <div class="analysis-content" id="formatted-analysis">
+                            {{ responses | safe }}
+                        </div>
+                    </section>
+                    
+                    <hr class="my-5">
+                    
+                    <section id="conclusions">
+                        <h2 class="section-title"><i class="fas fa-lightbulb"></i> Key Takeaways</h2>
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <p>Based on the analysis of the pitch deck, here are the key takeaways:</p>
+                                <ul class="conclusions-list spaced">
+                                    {% for line in overview.split('\n') %}
+                                        {% if line.strip() and line.strip().startswith('-') %}
+                                            <li>{{ line.strip().lstrip('-').strip() }}</li>
+                                        {% endif %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                
+                <div class="text-center text-muted my-4">
+                    <p><small>Generated by Pitch Deck Analyzer</small></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <button class="btn btn-primary rounded-circle print-button shadow" onclick="window.print()" title="Print Report">
+        <i class="fas fa-print"></i>
+    </button>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize Bootstrap scrollspy
+        document.addEventListener('DOMContentLoaded', function() {
+            var scrollSpy = new bootstrap.ScrollSpy(document.body, {
+                target: '#reportNav'
+            });
+            
+            // Format analysis into pointwise structure
+            formatAnalysis();
+            formatOverview();
+            
+            function formatAnalysis() {
+                const analysisContent = document.getElementById('formatted-analysis');
+                if (!analysisContent) return;
+                
+                let content = analysisContent.innerHTML;
+                
+                // Highlight keywords
+                const keywords = ['venture-backable', 'scalable', 'seed', 'series a', 'series b', 'market size', 
+                                'business model', 'competitive advantage', 'startup', 'pricing model'];
+                
+                keywords.forEach(keyword => {
+                    const regex = new RegExp('\\b(' + keyword + ')\\b', 'gi');
+                    content = content.replace(regex, '<span class="highlight">$1</span>');
+                });
+                
+                // Format questions and answers
+                const questionPattern = /\d+\.\s(.+\?)/g;
+                content = content.replace(questionPattern, '<div class="analysis-question">$1</div>');
+                
+                // Split into paragraphs
+                const paragraphs = content.split('\n\n');
+                let formattedContent = '';
+                
+                for (let i = 0; i < paragraphs.length; i++) {
+                    if (paragraphs[i].includes('analysis-question')) {
+                        // This is a question, the next paragraph should be the answer
+                        formattedContent += paragraphs[i];
+                        
+                        if (i + 1 < paragraphs.length) {
+                            formattedContent += '<div class="analysis-answer">' + paragraphs[i + 1] + '</div>';
+                            i++; // Skip the next paragraph since we've already included it
+                        }
+                    } else {
+                        formattedContent += '<p>' + paragraphs[i] + '</p>';
+                    }
+                }
+                
+                analysisContent.innerHTML = formattedContent;
+            }
+            
+            function formatOverview() {
+                const overviewContent = document.getElementById('formatted-overview');
+                if (!overviewContent) return;
+                
+                let content = overviewContent.innerHTML;
+                
+                // Highlight keywords
+                const keywords = ['market', 'opportunity', 'growth', 'scalable', 'technology', 'competitive', 
+                               'advantage', 'revenue', 'potential', 'risks', 'challenges', 'team'];
+                
+                keywords.forEach(keyword => {
+                    const regex = new RegExp('\\b(' + keyword + ')\\b', 'gi');
+                    content = content.replace(regex, '<span class="highlight">$1</span>');
+                });
+                
+                // Convert dash points to proper lists
+                content = content.replace(/^- (.*?)$/gm, '<li>$1</li>');
+                content = content.replace(/<li>.*?<\/li>/gs, match => '<ul class="spaced">' + match + '</ul>');
+                
+                // Apply blockquote styling to suitable paragraphs
+                const paragraphs = content.split('\n\n');
+                let formattedContent = '';
+                
+                for (let i = 0; i < paragraphs.length; i++) {
+                    if (paragraphs[i].includes('should') || paragraphs[i].includes('recommend') || 
+                        paragraphs[i].includes('suggest') || paragraphs[i].includes('critical') || 
+                        paragraphs[i].includes('important')) {
+                        formattedContent += '<div class="quote">' + paragraphs[i] + '</div>';
+                    } else {
+                        formattedContent += '<p>' + paragraphs[i] + '</p>';
+                    }
+                }
+                
+                overviewContent.innerHTML = formattedContent;
+            }
+        });
+        
+        // Initialize visualizations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get metrics data from backend
+            const metrics = {{ metrics|tojson }};
+            
+            // Business Model Chart - Radar Chart
+            const businessModelCtx = document.getElementById('businessModelChart').getContext('2d');
+            const businessModelChart = new Chart(businessModelCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Scalability', 'Market Fit', 'Revenue Model', 'Unit Economics', 'Growth Potential'],
+                    datasets: [{
+                        label: 'Startup',
+                        data: [
+                            metrics.business_model.scalability, 
+                            metrics.business_model.market_fit, 
+                            metrics.business_model.revenue_model, 
+                            metrics.business_model.unit_economics, 
+                            metrics.business_model.growth_potential
+                        ],
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(79, 70, 229, 1)'
+                    }, {
+                        label: 'Industry Average',
+                        data: [6, 6, 5, 4, 6],
+                        backgroundColor: 'rgba(156, 163, 175, 0.2)',
+                        borderColor: 'rgba(156, 163, 175, 1)',
+                        pointBackgroundColor: 'rgba(156, 163, 175, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(156, 163, 175, 1)'
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 10
+                        }
+                    }
+                }
+            });
+            
+            // Market Opportunity Chart - Doughnut Chart
+            const marketOpportunityCtx = document.getElementById('marketOpportunityChart').getContext('2d');
+            const marketOpportunityChart = new Chart(marketOpportunityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['TAM', 'SAM', 'SOM'],
+                    datasets: [{
+                        data: [metrics.market.tam, metrics.market.sam, metrics.market.som],
+                        backgroundColor: [
+                            'rgba(79, 70, 229, 0.7)',
+                            'rgba(124, 58, 237, 0.7)',
+                            'rgba(167, 139, 250, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(79, 70, 229, 1)',
+                            'rgba(124, 58, 237, 1)',
+                            'rgba(167, 139, 250, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const labels = ['Total Addressable Market', 'Serviceable Available Market', 'Serviceable Obtainable Market'];
+                                    return labels[context.dataIndex] + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Competitive Positioning - Bubble Chart
+            const competitivePositionCtx = document.getElementById('competitivePositionChart').getContext('2d');
+            
+            // Prepare competitive data
+            const competitorDatasets = [{
+                label: 'Your Startup',
+                data: [{
+                    x: metrics.competition.startup.feature,
+                    y: metrics.competition.startup.ux,
+                    r: metrics.competition.startup.market
+                }],
+                backgroundColor: 'rgba(79, 70, 229, 0.7)',
+                borderColor: 'rgba(79, 70, 229, 1)',
+            }];
+            
+            // Add competitors from metrics
+            const competitorColors = [
+                { bg: 'rgba(220, 38, 38, 0.7)', border: 'rgba(220, 38, 38, 1)' },
+                { bg: 'rgba(16, 185, 129, 0.7)', border: 'rgba(16, 185, 129, 1)' },
+                { bg: 'rgba(245, 158, 11, 0.7)', border: 'rgba(245, 158, 11, 1)' }
+            ];
+            
+            metrics.competition.competitors.forEach((competitor, index) => {
+                competitorDatasets.push({
+                    label: competitor.name,
+                    data: [{
+                        x: competitor.feature,
+                        y: competitor.ux,
+                        r: competitor.market
+                    }],
+                    backgroundColor: competitorColors[index % competitorColors.length].bg,
+                    borderColor: competitorColors[index % competitorColors.length].border,
+                });
+            });
+            
+            const competitivePositionChart = new Chart(competitivePositionCtx, {
+                type: 'bubble',
+                data: {
+                    datasets: competitorDatasets
+                },
+                options: {
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 10,
+                            title: {
+                                display: true,
+                                text: 'Feature Richness'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 10,
+                            title: {
+                                display: true,
+                                text: 'User Experience'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ' (Feature: ' + context.parsed.x + 
+                                           ', UX: ' + context.parsed.y + 
+                                           ', Market Share: ' + context.parsed.r + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Investment Readiness - Gauge Chart (using doughnut)
+            const investmentReadinessCtx = document.getElementById('investmentReadinessChart').getContext('2d');
+            const investmentReadinessChart = new Chart(investmentReadinessCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ready', 'Needs Work'],
+                    datasets: [{
+                        data: [metrics.readiness, 100 - metrics.readiness],
+                        backgroundColor: [
+                            'rgba(79, 70, 229, 0.8)',
+                            'rgba(229, 231, 235, 0.5)'
+                        ],
+                        borderWidth: 0,
+                        circumference: 180,
+                        rotation: 270
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '75%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'centerText',
+                    afterDraw: function(chart) {
+                        const width = chart.width;
+                        const height = chart.height;
+                        const ctx = chart.ctx;
+                        
+                        ctx.restore();
+                        ctx.font = '16px sans-serif';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#333';
+                        
+                        const text = metrics.readiness + '%';
+                        const textX = Math.round((width - ctx.measureText(text).width) / 2);
+                        const textY = height - (height / 4);
+                        
+                        ctx.fillText(text, textX, textY);
+                        
+                        ctx.font = '14px sans-serif';
+                        const label = 'Readiness Score';
+                        const labelX = Math.round((width - ctx.measureText(label).width) / 2);
+                        const labelY = height - (height / 6);
+                        
+                        ctx.fillText(label, labelX, labelY);
+                        ctx.save();
+                    }
+                }]
+            });
+            
+            // Team Strength - Horizontal Bar Chart
+            const teamStrengthCtx = document.getElementById('teamStrengthChart').getContext('2d');
+            const teamStrengthChart = new Chart(teamStrengthCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Domain Expertise', 'Technical Skills', 'Previous Startup Experience', 'Leadership', 'Cohesion'],
+                    datasets: [{
+                        label: 'Team Assessment',
+                        data: [
+                            metrics.team.domain_expertise,
+                            metrics.team.technical_skills,
+                            metrics.team.startup_experience,
+                            metrics.team.leadership,
+                            metrics.team.cohesion
+                        ],
+                        backgroundColor: [
+                            'rgba(79, 70, 229, 0.7)',
+                            'rgba(99, 102, 241, 0.7)',
+                            'rgba(129, 140, 248, 0.7)',
+                            'rgba(124, 58, 237, 0.7)',
+                            'rgba(139, 92, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(79, 70, 229, 1)',
+                            'rgba(99, 102, 241, 1)',
+                            'rgba(129, 140, 248, 1)',
+                            'rgba(124, 58, 237, 1)',
+                            'rgba(139, 92, 246, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 10,
+                            ticks: {
+                                stepSize: 2
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html> 
